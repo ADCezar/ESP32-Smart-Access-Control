@@ -357,19 +357,24 @@
       state.pendingLockFinalize = false;
       state.targetPos = 90;
       state.isPaused = false;
+      appendSerial("FSM", "Awaiting Reed -> ABORT lock & OPEN (90 deg)", "btn");
       updateStatus("abortLock", "#FFA500", false);
     } else if (state.currentPos === 0 && state.targetPos === 0) {
       state.targetPos = 90;
       state.isPaused = false;
+      appendSerial("FSM", "Door closed -> OPEN (target 90 deg)", "btn");
     } else if (state.currentPos === 90 && state.targetPos === 90) {
       state.targetPos = 0;
       state.isPaused = false;
+      appendSerial("FSM", "Door open -> CLOSE (target 0 deg)", "btn");
     } else if (!state.isPaused) {
       state.isPaused = true;
+      appendSerial("FSM", "Door moving -> PAUSE", "btn");
       updateStatus("pausedBtn", "#0000FF", false);
     } else {
       state.targetPos = state.targetPos === 90 ? 0 : 90;
       state.isPaused = false;
+      appendSerial("FSM", `Door paused -> REVERSE (target ${state.targetPos} deg)`, "btn");
     }
     render();
   }
@@ -716,11 +721,14 @@
 
   function runScenario(id) {
     markActiveScenario(id);
-    clearEventBanner();
-    state.notificationSent = false;
-    state.isPaused = false;
-    state.delayUntilMs = 0;
-    state.pendingLockFinalize = false;
+
+    if (id !== 4) {
+      clearEventBanner();
+      state.notificationSent = false;
+      state.isPaused = false;
+      state.delayUntilMs = 0;
+      state.pendingLockFinalize = false;
+    }
 
     if (id === 1) {
       state.doorJammed = false;
@@ -767,7 +775,9 @@
       $("chkTimeout").checked = false;
       state.obstacleCm = 36;
       $("distSlider").value = "36";
-      setBlynkV6(2);
+      if (!state.isManualMode) {
+        setBlynkV6(2);
+      }
       if (state.currentPos === 0 && state.targetPos === 0) {
         pressPhysicalButton(1);
       } else {
