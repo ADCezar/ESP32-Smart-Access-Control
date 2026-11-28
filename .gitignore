@@ -1,0 +1,18 @@
+# Local credentials (copy secrets.example.h -> secrets.h, never commit)
+**/secrets.h
+secrets.h
+
+# PlatformIO / Arduino build artifacts
+.pio/
+build/
+*.bin
+*.elf
+*.map
+
+# IDE & OS metadata
+.vscode/
+.idea/
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db

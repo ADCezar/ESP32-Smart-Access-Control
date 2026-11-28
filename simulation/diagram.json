@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "author": "Cezar-Adrian Coman & Luca-Mihail Manea",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "servo_door",
+      "top": -40,
+      "left": 240,
+      "attrs": { "hornColor": "white" }
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "servo_bolt",
+      "top": 90,
+      "left": 240,
+      "attrs": { "hornColor": "white" }
+    },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "ultrasonic",
+      "top": -185,
+      "left": -15,
+      "attrs": { "distance": "120" }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "reed_switch",
+      "top": 225,
+      "left": -140,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_interior",
+      "top": 40,
+      "left": -180,
+      "attrs": { "color": "blue", "label": "Interior (GPIO 33)" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_exterior",
+      "top": 130,
+      "left": -180,
+      "attrs": { "color": "green", "label": "Exterior (GPIO 25)" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+
+    [ "servo_door:PWM", "esp:18", "orange", [ "h-48", "v86" ] ],
+    [ "servo_door:V+", "esp:5V", "red", [ "h-68", "v188", "h-190" ] ],
+    [ "servo_door:GND", "esp:GND.1", "black", [ "h-58", "v-10", "h-110" ] ],
+
+    [ "servo_bolt:PWM", "esp:19", "gold", [ "h-38", "v-48" ] ],
+    [ "servo_bolt:V+", "esp:5V", "red", [ "h-68", "v58", "h-190" ] ],
+    [ "servo_bolt:GND", "esp:GND.1", "black", [ "h-58", "v-140", "h-110" ] ],
+
+    [ "ultrasonic:VCC", "esp:5V", "red", [ "v15", "h-115", "v250" ] ],
+    [ "ultrasonic:TRIG", "esp:26", "green", [ "v25", "h-95", "v175" ] ],
+    [ "ultrasonic:ECHO", "esp:27", "cyan", [ "v35", "h-85", "v160" ] ],
+    [ "ultrasonic:GND", "esp:GND.2", "black", [ "v45", "h120", "v255" ] ],
+
+    [ "reed_switch:1", "esp:3V3", "red", [ "v-16", "h-40", "v-200" ] ],
+    [ "reed_switch:2", "esp:32", "purple", [ "v-30", "h90", "v-115" ] ],
+    [ "reed_switch:3", "esp:GND.2", "black", [ "v16", "h285", "v-90" ] ],
+
+    [ "btn_interior:1.l", "esp:33", "blue", [ "h20", "v20" ] ],
+    [ "btn_interior:2.l", "esp:GND.3", "black", [ "h0", "v145", "h110" ] ],
+
+    [ "btn_exterior:1.l", "esp:25", "green", [ "h25", "v-40" ] ],
+    [ "btn_exterior:2.l", "esp:GND.3", "black", [ "h0", "v55", "h110" ] ]
+  ],
+  "dependencies": {}
+}

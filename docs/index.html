@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESP32 Smart Access Control — Interactive Digital Twin</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">ESP32</div>
+      <div>
+        <h1 class="brand-title">ESP32 Smart Access Control — Digital Twin</h1>
+        <p class="brand-sub" data-i18n="subtitle">Hardware-Accurate Digital Twin  •  Dual SG90 + HC-SR04 + Reed Switch + Blynk Cloud</p>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <div class="lang-group" aria-label="Language">
+        <button id="langEn" class="lang-btn active" type="button">EN</button>
+        <button id="langRo" class="lang-btn" type="button">RO</button>
+      </div>
+      <a class="btn" href="https://youtu.be/lDirZNGx7kE" target="_blank" rel="noopener noreferrer" data-i18n="ytDemo">YouTube Hardware Demo</a>
+      <a class="btn" href="https://github.com/ADCezar/ESP32-Smart-Access-Control" target="_blank" rel="noopener noreferrer" data-i18n="repoBtn">GitHub Repository</a>
+      <button id="btnReboot" class="btn btn-primary" type="button" data-i18n="reboot">Reboot ESP32</button>
+    </div>
+  </header>
+
+  <main class="workbench">
+    <!-- LEFT WORKBENCH PANEL -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">
+          <span data-i18n="cadTitle">Architectural CAD Bench (Top-Down View)</span>
+          <span class="pill-tag">40ms FSM Loop</span>
+        </div>
+        <div id="watchdogPill" class="watchdog-pill">Reed Watchdog: 5.0s</div>
+      </div>
+
+      <div class="card-body">
+        <div class="cad-wrap">
+          <div id="estopBanner" class="estop-banner" data-i18n="estopBanner">EMERGENCY STOP — OBSTACLE &lt; 5 cm</div>
+
+          <svg id="cadSvg" viewBox="0 0 680 390" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Top-down CAD simulation of the ESP32 smart door">
+            <defs>
+              <pattern id="cadGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#162238" stroke-width="1" />
+              </pattern>
+            </defs>
+
+            <rect width="680" height="390" fill="#09101d" />
+            <rect width="680" height="390" fill="url(#cadGrid)" />
+
+            <!-- Structural Wall Left & Strike Frame Right -->
+            <rect x="44" y="82" width="121" height="26" rx="4" fill="#334155" stroke="#475569" stroke-width="1.5" />
+            <rect x="386" y="82" width="108" height="26" rx="4" fill="#334155" stroke="#475569" stroke-width="1.5" />
+            <rect x="148" y="108" width="14" height="230" rx="3" fill="#1e293b" stroke="#334155" />
+
+            <!-- Strike Plate + Bolt Pocket -->
+            <rect x="380" y="88" width="8" height="30" rx="2" fill="#94a3b8" />
+            <text x="415" y="100" fill="#cbd5e1" font-family="monospace" font-size="11" font-weight="700">FRAME JAMB</text>
+            <text x="64" y="100" fill="#cbd5e1" font-family="monospace" font-size="11" font-weight="700">WALL MOUNT</text>
+
+            <!-- 30 deg Ultrasonic Blind-Zone Sector (0 deg to 30 deg clockwise from horizontal) -->
+            <!-- Radius 220: at 30 deg -> x = 165 + 220*cos(30)=355.5, y = 95 + 220*sin(30)=205 -->
+            <path d="M 165 95 L 385 95 A 220 220 0 0 1 355.5 205 Z" fill="rgba(245, 158, 11, 0.08)" />
+            <line x1="165" y1="95" x2="365" y2="210" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="5 5" />
+            <text x="275" y="142" fill="#fbbf24" font-family="monospace" font-size="10.5">30° HC-SR04 Blind Zone</text>
+
+            <!-- Full 90 deg Swing Arc -->
+            <path d="M 385 95 A 220 220 0 0 1 165 315" fill="none" stroke="#38bdf8" stroke-opacity="0.32" stroke-width="1.5" stroke-dasharray="4 4" />
+            <text x="392" y="124" fill="#64748b" font-family="monospace" font-size="10">0° CLOSED</text>
+            <text x="169" y="330" fill="#64748b" font-family="monospace" font-size="10">90° OPEN</text>
+
+            <!-- Reed Switch Module on Frame (GPIO 32) -->
+            <g transform="translate(242, 42)">
+              <rect x="0" y="0" width="128" height="32" rx="6" fill="#172554" stroke="#3b82f6" stroke-width="1.5" />
+              <circle id="reedLed" cx="15" cy="16" r="5.5" fill="#22c55e" />
+              <text id="reedTextSvg" x="26" y="20" fill="#86efac" font-family="monospace" font-size="9.5" font-weight="700">REED GPIO32: LOW</text>
+              <line x1="104" y1="32" x2="104" y2="42" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="2 2" />
+            </g>
+
+            <!-- SG90 Deadbolt Actuator (GPIO 19) -->
+            <g>
+              <rect x="384" y="42" width="32" height="38" rx="4" fill="#1d4ed8" stroke="#60a5fa" stroke-width="1.5" />
+              <text x="448" y="55" fill="#93c5fd" font-family="monospace" font-size="10.5" font-weight="700">SG90 DEADBOLT (GPIO 19)</text>
+              <text id="boltLabelSvg" x="448" y="70" fill="#fca5a5" font-family="monospace" font-size="10.5">BOLT LOCKED (90 deg)</text>
+              <g id="boltServoHorn" transform="rotate(0 400 72)">
+                <rect id="boltBar" x="394" y="70" width="12" height="34" rx="4" fill="#ef4444" stroke="#ffffff" stroke-width="1" />
+              </g>
+            </g>
+
+            <!-- Animated Door Leaf (rotates 0 -> 90 deg around hinge 165, 95) -->
+            <g id="doorLeafGroup" transform="rotate(0 165 95)">
+              <rect x="165" y="88" width="220" height="14" rx="3" fill="#d4a373" stroke="#faedcd" stroke-width="1.5" />
+              <rect x="336" y="84" width="22" height="6" rx="1.5" fill="#94a3b8" />
+              <text x="232" y="99" fill="#291d12" font-family="monospace" font-size="10" font-weight="700">DOOR LEAF (WOOD + L-FRAME)</text>
+            </g>
+
+            <!-- SG90 Door Hinge Actuator (GPIO 18) -->
+            <g>
+              <rect x="118" y="48" width="34" height="36" rx="4" fill="#1d4ed8" stroke="#60a5fa" stroke-width="1.5" />
+              <circle cx="165" cy="95" r="7" fill="#cbd5e1" stroke="#0f172a" stroke-width="2" />
+              <g id="doorServoHorn" transform="rotate(0 135 66)">
+                <rect x="131" y="61" width="22" height="10" rx="5" fill="#f8fafc" />
+              </g>
+              <text x="44" y="42" fill="#93c5fd" font-family="monospace" font-size="10.5" font-weight="700">SG90 DOOR (GPIO 18)</text>
+              <text id="angleReadoutSvg" x="178" y="76" fill="#38bdf8" font-family="monospace" font-size="16" font-weight="800">0°</text>
+            </g>
+
+            <!-- HC-SR04 Ultrasonic Module (GPIO 26 / 27) -->
+            <g transform="translate(362, 316)">
+              <rect x="0" y="0" width="70" height="30" rx="5" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1.5" />
+              <circle cx="18" cy="15" r="9" fill="#94a3b8" stroke="#0f172a" stroke-width="2" />
+              <circle cx="52" cy="15" r="9" fill="#94a3b8" stroke="#0f172a" stroke-width="2" />
+              <text x="4" y="45" fill="#7dd3fc" font-family="monospace" font-size="10.5" font-weight="700">HC-SR04 (TRIG 26 / ECHO 27)</text>
+            </g>
+
+            <!-- Sonar Wave Cone -->
+            <g id="sonarWaves" fill="none" stroke="#38bdf8" stroke-width="2" stroke-opacity="0.75">
+              <path d="M 380 296 Q 397 284 414 296" />
+              <path d="M 370 278 Q 397 260 424 278" />
+              <path d="M 360 258 Q 397 234 434 258" />
+            </g>
+
+            <!-- Draggable Obstacle Block -->
+            <g id="obstacleBlock" class="obstacle-group" transform="translate(500, 205)">
+              <rect id="obstacleRect" x="-34" y="-26" width="68" height="52" rx="8" fill="#0284c7" stroke="#7dd3fc" stroke-width="2" />
+              <text x="0" y="-5" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="10" font-weight="700">OBSTACLE</text>
+              <text id="obstacleDistText" x="0" y="13" text-anchor="middle" fill="#e0f2fe" font-family="monospace" font-size="12" font-weight="800">28 cm</text>
+            </g>
+
+            <!-- Interactive Interior & Exterior Buttons on Wall -->
+            <g id="svgBtnInt" class="cad-btn-group" transform="translate(54, 146)">
+              <rect x="0" y="0" width="84" height="36" rx="8" fill="#172554" stroke="#3b82f6" stroke-width="1.5" />
+              <circle id="svgBtnIntCap" cx="18" cy="18" r="8" fill="#2563eb" stroke="#93c5fd" stroke-width="1.5" />
+              <text x="32" y="16" fill="#e2e8f0" font-family="monospace" font-size="9.5" font-weight="700">INT BTN</text>
+              <text x="32" y="27" fill="#93c5fd" font-family="monospace" font-size="8.5">GPIO 33</text>
+            </g>
+
+            <g id="svgBtnExt" class="cad-btn-group" transform="translate(54, 198)">
+              <rect x="0" y="0" width="84" height="36" rx="8" fill="#052e16" stroke="#22c55e" stroke-width="1.5" />
+              <circle id="svgBtnExtCap" cx="18" cy="18" r="8" fill="#16a34a" stroke="#86efac" stroke-width="1.5" />
+              <text x="32" y="16" fill="#e2e8f0" font-family="monospace" font-size="9.5" font-weight="700">EXT BTN</text>
+              <text x="32" y="27" fill="#86efac" font-family="monospace" font-size="8.5">GPIO 25</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- VERIFICATION SCENARIOS -->
+        <div class="bench-inline" style="margin-top: 14px;">
+          <strong style="color: var(--text); font-size: 12.5px;" data-i18n="scenariosLabel">Quick Verification Scenarios (Section 8)</strong>
+        </div>
+        <div class="scenario-bar">
+          <button id="sc1" class="scenario-btn" type="button">
+            <strong data-i18n="sc1Title">1. Nominal Auto Cycle</strong>
+            <span data-i18n="sc1Sub">V6 Auto -&gt; Open / Close</span>
+          </button>
+          <button id="sc2" class="scenario-btn" type="button">
+            <strong data-i18n="sc2Title">2. Ultrasonic E-Stop (&lt; 5 cm)</strong>
+            <span data-i18n="sc2Sub">Stops past 30 deg + alert</span>
+          </button>
+          <button id="sc3" class="scenario-btn" type="button">
+            <strong data-i18n="sc3Title">3. Reed Watchdog (5s)</strong>
+            <span data-i18n="sc3Sub">Jam frame -&gt; abort deadbolt</span>
+          </button>
+          <button id="sc4" class="scenario-btn" type="button">
+            <strong data-i18n="sc4Title">4. Manual Button Context</strong>
+            <span data-i18n="sc4Sub">Open -&gt; Pause -&gt; Reverse</span>
+          </button>
+        </div>
+
+        <!-- SENSOR & ACTUATOR BENCH CONTROLS -->
+        <div class="bench-controls">
+          <div class="control-box">
+            <div class="control-top">
+              <span class="control-label" data-i18n="distLabel">HC-SR04 Obstacle Distance (Drag block or slide)</span>
+              <span id="distValue" class="mono-val">28 cm</span>
+            </div>
+            <input id="distSlider" type="range" min="2" max="50" value="28" />
+            <div class="bench-inline">
+              <span id="echoPhysics" style="font-family: var(--mono); font-size: 11px;">Echo duration: 1647 us</span>
+            </div>
+            <label class="toggle-label" style="margin-top: 8px; font-size: 12px; color: var(--muted);">
+              <input id="chkTimeout" type="checkbox" />
+              <span data-i18n="outOfRange">Simulate 30 ms echo timeout (999 cm safe sentinel)</span>
+            </label>
+          </div>
+
+          <div class="control-box">
+            <div class="control-top">
+              <span class="control-label" data-i18n="mechLabel">Mechanical Frame &amp; Local Push-Buttons (Manual Only)</span>
+            </div>
+            <label class="toggle-label">
+              <input id="chkJam" type="checkbox" />
+              <span data-i18n="jamDoor">Jam Door (Block Reed Magnet on GPIO 32)</span>
+            </label>
+            <div class="physical-btns-row">
+              <button id="btnInterior" class="hw-btn" type="button" data-i18n="btnInt">Interior Button (GPIO 33)</button>
+              <button id="btnExterior" class="hw-btn ext" type="button" data-i18n="btnExt">Exterior Button (GPIO 25)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- LIVE TELEMETRY GRID -->
+        <div class="telemetry-grid">
+          <div class="telem-cell">
+            <div class="telem-pin">GPIO 18 • DOOR PWM</div>
+            <div id="telDoor" class="telem-val">0° / target 0°</div>
+            <div id="telDoorSub" class="telem-sub">Inside 30° blind-zone</div>
+          </div>
+          <div class="telem-cell">
+            <div class="telem-pin">GPIO 19 • DEADBOLT PWM</div>
+            <div id="telBolt" class="telem-val">90° (LOCKED)</div>
+            <div id="telBoltSub" class="telem-sub">Deadbolt blocking leaf</div>
+          </div>
+          <div class="telem-cell">
+            <div class="telem-pin">GPIO 26/27 • HC-SR04</div>
+            <div id="telSonar" class="telem-val">28 cm</div>
+            <div id="telSonarSub" class="telem-sub">1647 us round-trip</div>
+          </div>
+          <div class="telem-cell">
+            <div class="telem-pin">GPIO 32 • REED LM393</div>
+            <div id="telReed" class="telem-val">LOW (Contact)</div>
+            <div id="telReedSub" class="telem-sub">Normal switch</div>
+          </div>
+          <div class="telem-cell">
+            <div class="telem-pin">GPIO 33/25 • BUTTONS</div>
+            <div id="telButtons" class="telem-val">IDLE (PULLUP HIGH)</div>
+            <div id="telButtonsSub" class="telem-sub">Manual authority active</div>
+          </div>
+          <div class="telem-cell">
+            <div class="telem-pin">POWER BUS • 5.1V / 2.4A</div>
+            <div id="telPower" class="telem-val">156 mA @ 5.1V</div>
+            <div id="telPowerSub" class="telem-sub">Nominal standby (~156 mA)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT WORKBENCH PANEL: BLYNK APP + SERIAL MONITOR -->
+    <div class="right-stack">
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">
+            <span data-i18n="blynkTitle">Blynk IoT Mobile Replica</span>
+            <span class="pill-tag">V0 – V6</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="blynk-phone">
+            <div id="pushToast" class="push-toast" role="alert">
+              <div style="display:flex; gap:10px; align-items:flex-start;">
+                <span class="push-badge">B</span>
+                <div>
+                  <strong id="pushTitle" style="display:block; color:#fff;">Blynk Event</strong>
+                  <span id="pushBody">Alert message</span>
+                </div>
+              </div>
+              <button id="pushClose" class="push-close" type="button" aria-label="Dismiss">&times;</button>
+            </div>
+
+            <div class="blynk-header">
+              <div class="blynk-dev">
+                <span class="online-dot"></span>
+                <span>Smart Door</span>
+              </div>
+              <span class="pill-tag" style="background:#2b2f38; border-color:#4b5563; color:#cbd5e1;">blynk.cloud</span>
+            </div>
+
+            <div class="blynk-top-row">
+              <div class="v4-led-wrap">
+                <div id="v4Led" class="v4-led" title="V4 RGB Status Indicator"></div>
+                <span class="v4-tag">V4 LED</span>
+              </div>
+
+              <select id="v6Select" class="v6-select" aria-label="V6 Mode Selector">
+                <option value="1" data-i18n="modeAuto">1 - Auto Mode (Blynk Control)</option>
+                <option value="2" selected data-i18n="modeManual">2 - Manual Mode (Physical Buttons)</option>
+              </select>
+            </div>
+
+            <div class="blynk-status-box">
+              <div class="blynk-status-cap" data-i18n="currState">Current Telemetry State (V3 / V4)</div>
+              <div id="blynkStatusMsg" class="blynk-status-msg">[0s] MANUAL MODE ENABLED</div>
+            </div>
+
+            <div id="blynkTerminal" class="blynk-terminal" aria-label="Blynk V3 Terminal"></div>
+
+            <div class="blynk-buttons">
+              <button id="blynkV0" class="blynk-btn open" type="button">
+                <span data-i18n="v0Open">Open Door</span>
+                <span class="blynk-pin-chip">V0 = 1</span>
+              </button>
+              <button id="blynkV1" class="blynk-btn close" type="button">
+                <span data-i18n="v1Close">Close Door</span>
+                <span class="blynk-pin-chip">V1 = 1</span>
+              </button>
+              <button id="blynkV2" class="blynk-btn stop" type="button">
+                <span data-i18n="v2Stop">STOP / Pause</span>
+                <span class="blynk-pin-chip">V2 = 1</span>
+              </button>
+            </div>
+
+            <div id="modeHint" class="mode-hint"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">
+            <span data-i18n="serialTitle">Serial Monitor (115200 baud)</span>
+            <span class="pill-tag">UART0</span>
+          </div>
+          <button id="btnClearSerial" class="btn" type="button" style="padding:4px 10px; font-size:11.5px;" data-i18n="clear">Clear</button>
+        </div>
+        <div class="card-body">
+          <div id="serialLog" class="serial-log"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="simulator.js"></script>
+</body>
+</html>
