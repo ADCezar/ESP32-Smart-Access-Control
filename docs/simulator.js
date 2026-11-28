@@ -1,83 +1,143 @@
 /**
- * Browser-native Digital Twin of firmware/smart_door/smart_door.ino
- * Faithfully mirrors ESP32 state variables, 40ms/50ms timers, ultrasonic math,
- * 30 deg blind-zone guard, 5000ms Reed alignment watchdog, and Blynk V0-V6 logic.
+ * Browser-native Interactive Simulator for firmware/smart_door/smart_door.ino
+ * Mirrors the exact 40ms moveDoor() and 50ms checkPhysicalButtons() state machine,
+ * ultrasonic time-of-flight formula, 30 deg blind-zone guard, 5s Reed watchdog,
+ * Blynk V0-V6 authority separation, Light/Dark themes, and natural EN/RO copy.
  */
 (() => {
   const I18N = {
     en: {
-      subtitle: "Digital Twin",
-      ytDemo: "Hardware Demo",
-      repoBtn: "GitHub",
+      subtitle: "Interactive Simulator",
+      deviceOnline: "Device online",
+      ytDemo: "Demo ↗",
       reboot: "Reboot ESP32",
-      cadTitle: "Architectural CAD Bench",
-      scenariosLabel: "Quick Verification Scenarios",
-      sc1Title: "1. Nominal Auto Cycle",
-      sc1Sub: "V6 Auto -> Open / Close",
-      sc2Title: "2. Ultrasonic E-Stop",
+      cadTitle: "Architectural CAD bench",
+      topViewLabel: "TOP-DOWN VIEW",
+      estopIdle: "EMERGENCY STOP",
+      estopActive: "EMERGENCY STOP · < 5 CM",
+      scenariosLabel: "Quick verification",
+      scenariosCount: "4 hardware scenarios",
+      sc1Title: "Nominal auto cycle",
+      sc1Sub: "V6 auto -> open / close",
+      sc2Title: "Ultrasonic E-stop",
       sc2Sub: "< 5 cm past 30° + alert",
-      sc3Title: "3. Reed Watchdog (5s)",
-      sc3Sub: "Jam frame -> abort lock",
-      sc4Title: "4. Manual Keycap Cycle",
-      sc4Sub: "Open -> Pause -> Reverse",
-      distLabel: "HC-SR04 Obstacle Distance",
-      outOfRange: "Simulate 30 ms timeout (999 cm sentinel)",
-      mechLabel: "Frame Interlock & Physical Switches",
-      jamDoor: "Jam Door (Block Reed Magnet on GPIO 32)",
-      btnInt: "Interior",
-      btnExt: "Exterior",
-      blynkTitle: "Blynk IoT Remote",
-      modeAuto: "1 - Auto (Blynk Cloud)",
-      modeManual: "2 - Manual (Buttons)",
-      currState: "Telemetry Status (V3 / V4)",
-      v0Open: "Open Door",
-      v1Close: "Close Door",
+      sc3Title: "Reed watchdog",
+      sc3Sub: "5 s · abort deadbolt",
+      sc4Title: "Manual button context",
+      sc4Sub: "Open -> pause -> reverse",
+      distLabel: "Ultrasonic distance",
+      outOfRange: "Simulate echo timeout",
+      outOfRangeHint: "30 ms / 999 cm safe sentinel",
+      mechLabel: "Sensors & physical buttons",
+      mechSub: "LOCAL / MANUAL MODE ONLY",
+      jamDoor: "Simulate magnet misalignment",
+      jamDoorHint: "Keep Reed GPIO 32 HIGH — blocks deadbolt lock",
+      btnInt: "Interior button",
+      btnExt: "Exterior button",
+      doorServoLabel: "Door servo",
+      boltServoLabel: "Deadbolt servo",
+      sonarLabel: "Ultrasonic",
+      blynkTitle: "Blynk IoT companion",
+      controlModeLabel: "Control mode",
+      modeAuto: "1 — Auto mode (Blynk control)",
+      modeManual: "2 — Manual mode (Physical buttons)",
+      currState: "CURRENT STATE",
+      lastEventIdle: "LAST EVENT",
+      noActiveAlerts: "No faults recorded",
+      v0Open: "Open door",
+      v1Close: "Close door",
       v2Stop: "STOP / Pause",
-      serialTitle: "Serial Monitor",
+      serialTitle: "Serial monitor",
       clear: "Clear",
-      estopBanner: "EMERGENCY STOP — OBSTACLE < 5 CM",
-      manualIgnored: "Manual Mode active: switch V6 to Auto to use Blynk remote.",
-      autoIgnored: "Auto Mode active: physical buttons locked out (if (!isManualMode) return).",
-      bootBanner: "--- SYSTEM STARTED (Manual Mode) ---",
+      connected: "Connected",
+      autoScroll: "Auto-scroll ↓",
+      manualIgnored: "Manual mode active: switch Control mode (V6) to Auto to send cloud commands.",
+      autoIgnored: "Auto mode active: physical buttons ignored (if (!isManualMode) return).",
+      bootBanner: "--- SYSTEM STARTED (Manual mode) ---",
+      doorClosed: "Closed",
+      doorOpen: "Fully open",
+      doorMoving: "In motion",
+      doorPaused: "Paused",
+      boltLocked: "Locked",
+      boltRetracted: "Retracted",
+      cadClosedLocked: "CLOSED & LOCKED",
+      cadFullyOpen: "FULLY OPEN",
+      cadOpening: "OPENING",
+      cadClosing: "CLOSING",
+      cadEstop: "E-STOP HALTED",
+      cadPaused: "PAUSED",
+      cadWaitReed: "AWAITING REED",
+      cadBlindZone: "30° BLIND ZONE",
+      cadObstacle: "OBSTACLE",
     },
     ro: {
-      subtitle: "Geamăn Digital",
-      ytDemo: "Demo Video",
-      repoBtn: "GitHub",
+      subtitle: "Simulator interactiv",
+      deviceOnline: "Dispozitiv conectat",
+      ytDemo: "Demo video ↗",
       reboot: "Repornește ESP32",
-      cadTitle: "Stand CAD Arhitectural",
-      scenariosLabel: "Scenarii Rapide de Verificare",
-      sc1Title: "1. Ciclu Nominal Auto",
-      sc1Sub: "V6 Auto -> Deschide / Închide",
-      sc2Title: "2. E-Stop Ultrasonic",
+      cadTitle: "Stand CAD arhitectural",
+      topViewLabel: "VEDERE DE SUS",
+      estopIdle: "OPRIRE DE URGENȚĂ",
+      estopActive: "OPRIRE URGENȚĂ · < 5 CM",
+      scenariosLabel: "Verificare rapidă",
+      scenariosCount: "4 scenarii hardware",
+      sc1Title: "Ciclu nominal Auto",
+      sc1Sub: "V6 auto -> deschidere / închidere",
+      sc2Title: "Oprire E-Stop ultrasonic",
       sc2Sub: "< 5 cm peste 30° + alertă",
-      sc3Title: "3. Watchdog Reed (5s)",
-      sc3Sub: "Blocaj toc -> refuz zăvor",
-      sc4Title: "4. Buton Fizic Manual",
-      sc4Sub: "Deschide -> Pauză -> Reversie",
-      distLabel: "Distanță Obstacol HC-SR04",
-      outOfRange: "Simulează timeout 30 ms (santinelă 999 cm)",
-      mechLabel: "Interblocare Toc & Butoane Fizice",
-      jamDoor: "Blochează Ușa (Magnet Reed GPIO 32)",
-      btnInt: "Interior",
-      btnExt: "Exterior",
-      blynkTitle: "Telecomandă Blynk IoT",
-      modeAuto: "1 - Auto (Blynk Cloud)",
-      modeManual: "2 - Manual (Butoane)",
-      currState: "Telemetrie Stare (V3 / V4)",
-      v0Open: "Deschide Ușa",
-      v1Close: "Închide Ușa",
+      sc3Title: "Watchdog senzor Reed",
+      sc3Sub: "5 s · anulează blocarea",
+      sc4Title: "Buton fizic contextual",
+      sc4Sub: "Deschide -> pauză -> inversează",
+      distLabel: "Distanță ultrasonică",
+      outOfRange: "Simulează expirare ecou (timeout)",
+      outOfRangeHint: "30 ms / santinelă sigură 999 cm",
+      mechLabel: "Senzori și butoane fizice",
+      mechSub: "DOAR ÎN MODUL MANUAL",
+      jamDoor: "Simulează lipsă contact magnetic",
+      jamDoorHint: "Reed GPIO 32 rămâne HIGH — fără blocare",
+      btnInt: "Buton interior",
+      btnExt: "Buton exterior",
+      doorServoLabel: "Servomotor ușă",
+      boltServoLabel: "Servomotor zăvor",
+      sonarLabel: "Senzor ultrasonic",
+      blynkTitle: "Panou Blynk IoT",
+      controlModeLabel: "Mod de control",
+      modeAuto: "1 — Mod Auto (Control Blynk)",
+      modeManual: "2 — Mod Manual (Butoane fizice)",
+      currState: "STARE CURENTĂ",
+      lastEventIdle: "ULTIMUL EVENIMENT",
+      noActiveAlerts: "Nicio eroare înregistrată",
+      v0Open: "Deschide ușa",
+      v1Close: "Închide ușa",
       v2Stop: "STOP / Pauză",
-      serialTitle: "Serial Monitor",
+      serialTitle: "Monitor serial",
       clear: "Șterge",
-      estopBanner: "OPRIRE DE URGENȚĂ — OBSTACOL < 5 CM",
-      manualIgnored: "Mod Manual activ: comută V6 pe Auto pentru butoanele Blynk.",
-      autoIgnored: "Mod Auto activ: butoanele fizice blocate (if (!isManualMode) return).",
+      connected: "Conectat",
+      autoScroll: "Derulare automată ↓",
+      manualIgnored: "Mod Manual activ: comută Mod de control (V6) pe Auto pentru comenzi din cloud.",
+      autoIgnored: "Mod Auto activ: butoanele fizice sunt ignorate (if (!isManualMode) return).",
       bootBanner: "--- SISTEM PORNIT (Mod Manual) ---",
+      doorClosed: "Închisă",
+      doorOpen: "Deschisă complet",
+      doorMoving: "În mișcare",
+      doorPaused: "În pauză",
+      boltLocked: "Blocat",
+      boltRetracted: "Retras",
+      cadClosedLocked: "ÎNCHISĂ ȘI BLOCATĂ",
+      cadFullyOpen: "DESCHISĂ COMPLET",
+      cadOpening: "SE DESCHIDE",
+      cadClosing: "SE ÎNCHIDE",
+      cadEstop: "OPRIRE E-STOP",
+      cadPaused: "ÎN PAUZĂ",
+      cadWaitReed: "AȘTEAPTĂ REED",
+      cadBlindZone: "ZONĂ OARBĂ 30°",
+      cadObstacle: "OBSTACOL",
     },
   };
 
   let lang = "en";
+  let theme = "light";
 
   const state = {
     bootAtMs: performance.now(),
@@ -96,27 +156,85 @@
     doorJammed: false,
     obstacleCm: 28,
     echoTimeout: false,
-    currentMessage: "",
+    statusKey: "closedSecured",
+    statusParams: {},
     currentColor: "#FF0000",
     estopActive: false,
     lastBtnPulseMs: 0,
+    lastEventTime: null,
+    lastEventText: null,
   };
 
-  const HINGE_X = 165;
-  const HINGE_Y = 95;
-
+  const HINGE_X = 168;
+  const HINGE_Y = 121;
   const $ = (id) => document.getElementById(id);
+
+  function t(key) {
+    return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  }
+
+  function formatStatusMessage(key, params = {}) {
+    if (lang === "ro") {
+      switch (key) {
+        case "closedSecured": return "Ușă închisă și asigurată";
+        case "fullyOpen": return "Ușă deschisă complet";
+        case "autoMode": return "MOD AUTO ACTIVAT";
+        case "manualMode": return "MOD MANUAL ACTIVAT";
+        case "abortLock": return "Blocare anulată! Ușa se redeschide...";
+        case "pausedBtn": return "Oprit manual din butonul fizic";
+        case "pausedHalted": return "Ușă oprită (Pauză)";
+        case "confirmLock": return "Contact confirmat! Se blochează zăvorul...";
+        case "reedError": return "EROARE: Ușa nu s-a așezat pe toc!";
+        case "obstacleEstop": return `Obstacol în fața ușii! Distanță: ${params.d} cm`;
+        case "retractBolt": return "Se retrage zăvorul...";
+        case "openingDeg": return `Ușă în curs de deschidere (${params.deg}°)`;
+        case "closingDeg": return `Ușă în curs de închidere (${params.deg}°)`;
+        case "waitMagnet": return "Ușă la toc. Așteaptare confirmare...";
+        default: return key;
+      }
+    }
+    switch (key) {
+      case "closedSecured": return "Door closed and secured";
+      case "fullyOpen": return "Door fully open";
+      case "autoMode": return "AUTO MODE ENABLED";
+      case "manualMode": return "MANUAL MODE ENABLED";
+      case "abortLock": return "Locking aborted! Reopening door...";
+      case "pausedBtn": return "Paused via physical button";
+      case "pausedHalted": return "Door halted (Paused)";
+      case "confirmLock": return "Frame contact confirmed! Engaging deadbolt...";
+      case "reedError": return "ERROR: Door misaligned with frame!";
+      case "obstacleEstop": return `Obstacle detected! Distance: ${params.d} cm`;
+      case "retractBolt": return "Retracting deadbolt...";
+      case "openingDeg": return `Door opening (${params.deg}°)`;
+      case "closingDeg": return `Door closing (${params.deg}°)`;
+      case "waitMagnet": return "Door at frame. Awaiting Reed confirmation...";
+      default: return key;
+    }
+  }
 
   function uptimeSec() {
     return Math.floor((performance.now() - state.bootAtMs) / 1000);
   }
 
-  function appendSerial(line, cls = "") {
+  function appendSerial(tag, msg, cls = "") {
     const box = $("serialLog");
-    const div = document.createElement("div");
-    div.className = "serial-line " + cls;
-    div.textContent = `[${String(uptimeSec()).padStart(3, "0")}s] ${line}`;
-    box.appendChild(div);
+    const row = document.createElement("div");
+    row.className = "serial-row " + cls;
+
+    const cTime = document.createElement("span");
+    cTime.className = "serial-row-time";
+    cTime.textContent = `${uptimeSec()}s`;
+
+    const cTag = document.createElement("span");
+    cTag.className = "serial-row-tag";
+    cTag.textContent = tag;
+
+    const cMsg = document.createElement("span");
+    cMsg.className = "serial-row-msg";
+    cMsg.textContent = msg;
+
+    row.append(cTime, cTag, cMsg);
+    box.appendChild(row);
     while (box.children.length > 140) box.removeChild(box.firstChild);
     box.scrollTop = box.scrollHeight;
   }
@@ -130,15 +248,15 @@
     term.scrollTop = term.scrollHeight;
   }
 
-  function showPushAlert(eventCode, body) {
-    $("pushTitle").textContent = `Blynk Event: ${eventCode}`;
-    $("pushBody").textContent = body;
-    $("pushToast").classList.add("visible");
-    appendSerial(`[BLYNK.logEvent] ${eventCode} -> "${body}"`, "warn");
+  function recordEvent(eventCode, body) {
+    state.lastEventTime = `${uptimeSec()}s`;
+    state.lastEventText = `${eventCode} · ${body}`;
+    appendSerial("EVENT", `${eventCode} -> ${body}`, "warn");
   }
 
-  function hidePushAlert() {
-    $("pushToast").classList.remove("visible");
+  function clearEventBanner() {
+    state.lastEventTime = null;
+    state.lastEventText = null;
   }
 
   function readMagnetPin() {
@@ -154,31 +272,26 @@
     return { durationUs, distanceCm };
   }
 
-  // Strictly enforces matte daylight ink + International Orange (#EA580C) / Emerald (#059669)
-  function mapDaylightIndicator(firmwareHex) {
-    if (firmwareHex === "#00FF00") return { color: "#059669", tag: "OPEN" };
-    if (firmwareHex === "#00FFFF") return { color: "#059669", tag: "AUTO" };
-    if (firmwareHex === "#0000FF") return { color: "#EA580C", tag: "ALERT" };
-    if (firmwareHex === "#FFA500") return { color: "#EA580C", tag: "MOVING" };
-    if (firmwareHex === "#FFFF00") return { color: "#EA580C", tag: "WAIT" };
-    if (firmwareHex === "#800080") return { color: "#18181B", tag: "MANUAL" };
-    return { color: "#18181B", tag: "LOCKED" };
+  function statusAccentClass(colorHex) {
+    if (colorHex === "#0000FF" || colorHex === "#FFA500" || colorHex === "#FFFF00") {
+      return "orange";
+    }
+    if (colorHex === "#00FF00" || colorHex === "#00FFFF") {
+      return "";
+    }
+    return "muted";
   }
 
-  function updateStatus(msg, colorHex, logToTerminal = false) {
-    if (state.currentMessage !== msg || state.currentColor !== colorHex) {
-      state.currentMessage = msg;
+  function updateStatus(key, colorHex, logToTerminal = false, params = {}) {
+    const prevMsg = formatStatusMessage(state.statusKey, state.statusParams);
+    const nextMsg = formatStatusMessage(key, params);
+    if (prevMsg !== nextMsg || state.currentColor !== colorHex) {
+      state.statusKey = key;
+      state.statusParams = params;
       state.currentColor = colorHex;
 
-      const { color: uiAccent, tag } = mapDaylightIndicator(colorHex);
-      $("v4Led").style.background = uiAccent;
-      $("v4Hex").textContent = tag;
-      if ($("v4Unit")) $("v4Unit").title = `Blynk V4 LED (${colorHex})`;
-      $("blynkStatusMsg").textContent = `[${uptimeSec()}s] ${msg}`;
-      $("blynkStatusMsg").style.color = uiAccent;
-
-      appendSerial(`[STATUS] ===> ${msg}`, colorHex === "#0000FF" ? "err" : "status");
-      appendTerminal(logToTerminal ? `[${uptimeSec()}s] ${msg}` : msg);
+      appendSerial("STATUS", `-> ${nextMsg}`, colorHex === "#0000FF" ? "err" : "status");
+      appendTerminal(logToTerminal ? `[${uptimeSec()}s] ${nextMsg}` : nextMsg);
     }
   }
 
@@ -190,38 +303,37 @@
     state.pendingLockFinalize = false;
     state.delayUntilMs = 0;
     state.estopActive = false;
-    state.currentMessage = "";
+    state.statusKey = "";
     state.currentColor = "";
     state.isManualMode = true;
-    hidePushAlert();
+    clearEventBanner();
 
     $("serialLog").innerHTML = "";
     $("blynkTerminal").innerHTML = "";
     $("modeHint").textContent = "";
 
-    appendSerial("--- ESP32 REBOOT ---", "setup");
-    appendSerial("[SETUP] Running initial hardware verification sequence...", "setup");
+    appendSerial("SETUP", "ESP32 rebooting -> checking initial hardware state...", "setup");
 
     state.boltPos = 0;
     if (!state.doorJammed && state.currentPos <= 2) {
-      appendSerial("[SETUP] Magnet detected: door aligned with frame. Locking deadbolt.", "setup");
+      appendSerial("SETUP", "Magnet detected on GPIO 32 -> locking deadbolt at 0 deg.", "setup");
       state.currentPos = 0;
       state.targetPos = 0;
       state.boltPos = 90;
       state.isLocked = true;
     } else {
-      appendSerial("[SETUP] Magnet NOT detected: moving door to safe open position (90 deg).", "setup");
+      appendSerial("SETUP", "Magnet absent -> moving door safely to 90 deg open.", "setup");
       state.currentPos = 90;
       state.targetPos = 90;
       state.boltPos = 0;
       state.isLocked = false;
     }
 
-    appendSerial("[SETUP] Connected to Blynk Cloud! (V6 = 2)", "setup");
+    appendSerial("SETUP", "Connected to Blynk Cloud (V6 = 2, Manual Mode).", "setup");
     $("v6Select").value = "2";
-    appendTerminal(I18N[lang].bootBanner);
+    appendTerminal(t("bootBanner"));
     updateStatus(
-      state.isLocked ? "Door closed and secured" : "Door fully open",
+      state.isLocked ? "closedSecured" : "fullyOpen",
       state.isLocked ? "#FF0000" : "#00FF00",
       true
     );
@@ -231,13 +343,13 @@
   function pressPhysicalButton(which) {
     state.lastBtnPulseMs = performance.now();
     if (!state.isManualMode) {
-      $("modeHint").textContent = I18N[lang].autoIgnored;
-      appendSerial(`[BTN-${which}] Ignored: controller is in Auto Mode.`, "warn");
+      $("modeHint").textContent = t("autoIgnored");
+      appendSerial(`BTN-${which}`, "Ignored (controller is in Auto mode).", "warn");
       render();
       return;
     }
 
-    appendSerial(`[BTN-${which}] Physical button press detected.`, "btn");
+    appendSerial(`BTN-${which}`, "Falling-edge press detected (INPUT_PULLUP).", "btn");
     $("modeHint").textContent = "";
 
     if (state.isWaitingForMagnet) {
@@ -245,21 +357,17 @@
       state.pendingLockFinalize = false;
       state.targetPos = 90;
       state.isPaused = false;
-      updateStatus("Locking aborted! Reopening door...", "#FFA500", false);
+      updateStatus("abortLock", "#FFA500", false);
     } else if (state.currentPos === 0 && state.targetPos === 0) {
-      appendSerial("[FSM] Door closed -> command: OPEN", "btn");
       state.targetPos = 90;
       state.isPaused = false;
     } else if (state.currentPos === 90 && state.targetPos === 90) {
-      appendSerial("[FSM] Door open -> command: CLOSE", "btn");
       state.targetPos = 0;
       state.isPaused = false;
     } else if (!state.isPaused) {
-      appendSerial("[FSM] Door moving -> command: PAUSE", "btn");
       state.isPaused = true;
-      updateStatus("Paused manually via physical button", "#0000FF", false);
+      updateStatus("pausedBtn", "#0000FF", false);
     } else {
-      appendSerial("[FSM] Door paused -> command: REVERSE", "btn");
       state.targetPos = state.targetPos === 90 ? 0 : 90;
       state.isPaused = false;
     }
@@ -268,8 +376,8 @@
 
   function handleBlynkV0() {
     if (state.isManualMode) {
-      $("modeHint").textContent = I18N[lang].manualIgnored;
-      appendSerial("[BLYNK V0] Command ignored: controller is in Manual Mode.", "warn");
+      $("modeHint").textContent = t("manualIgnored");
+      appendSerial("BLYNK", "V0 ignored (Manual mode active).", "warn");
       return;
     }
     $("modeHint").textContent = "";
@@ -279,8 +387,8 @@
 
   function handleBlynkV1() {
     if (state.isManualMode) {
-      $("modeHint").textContent = I18N[lang].manualIgnored;
-      appendSerial("[BLYNK V1] Command ignored: controller is in Manual Mode.", "warn");
+      $("modeHint").textContent = t("manualIgnored");
+      appendSerial("BLYNK", "V1 ignored (Manual mode active).", "warn");
       return;
     }
     $("modeHint").textContent = "";
@@ -290,8 +398,8 @@
 
   function handleBlynkV2() {
     if (state.isManualMode) {
-      $("modeHint").textContent = I18N[lang].manualIgnored;
-      appendSerial("[BLYNK V2] Command ignored: controller is in Manual Mode.", "warn");
+      $("modeHint").textContent = t("manualIgnored");
+      appendSerial("BLYNK", "V2 ignored (Manual mode active).", "warn");
       return;
     }
     $("modeHint").textContent = "";
@@ -304,10 +412,10 @@
     $("modeHint").textContent = "";
     if (mode === 1) {
       state.isManualMode = false;
-      updateStatus("AUTO MODE ENABLED", "#00FFFF", true);
+      updateStatus("autoMode", "#00FFFF", true);
     } else {
       state.isManualMode = true;
-      updateStatus("MANUAL MODE ENABLED", "#800080", true);
+      updateStatus("manualMode", "#800080", true);
     }
     render();
   }
@@ -327,9 +435,9 @@
         state.isLocked = true;
         state.isWaitingForMagnet = false;
         state.pendingLockFinalize = false;
-        updateStatus("Door closed and secured", "#FF0000", true);
+        updateStatus("closedSecured", "#FF0000", true);
         state.notificationSent = false;
-        hidePushAlert();
+        clearEventBanner();
       }
       render();
       return;
@@ -337,8 +445,8 @@
 
     if (state.isPaused) {
       state.estopActive = false;
-      if (state.currentMessage !== "Paused manually via physical button") {
-        updateStatus("Door halted (Paused)", "#0000FF", false);
+      if (state.statusKey !== "pausedBtn") {
+        updateStatus("pausedHalted", "#0000FF", false);
       }
       render();
       return;
@@ -347,13 +455,16 @@
     if (state.isWaitingForMagnet) {
       state.estopActive = false;
       if (readMagnetPin() === "LOW") {
-        updateStatus("Frame contact confirmed! Engaging deadbolt...", "#FFFF00", false);
+        updateStatus("confirmLock", "#FFFF00", false);
         state.pendingLockFinalize = true;
         state.lockSettleAtMs = now + 500;
       } else if (now - state.inchidereStartTime > 5000) {
-        updateStatus("ERROR: Door misaligned with frame!", "#0000FF", true);
+        updateStatus("reedError", "#0000FF", true);
         if (!state.notificationSent) {
-          showPushAlert("detectare_magnet", "Alert: Magnet not detected! Door remained ajar.");
+          recordEvent(
+            "detectare_magnet",
+            lang === "ro" ? "Magnet nedetectat — ușa a rămas întredeschisă" : "Magnet not detected — door remained ajar"
+          );
           state.notificationSent = true;
         }
       }
@@ -364,9 +475,12 @@
     if (state.currentPos !== state.targetPos) {
       if (state.currentPos > 30 && distanceCm > 0 && distanceCm < 5) {
         state.estopActive = true;
-        updateStatus(`Obstacle in front of door! Distance: ${distanceCm}cm`, "#0000FF", true);
+        updateStatus("obstacleEstop", "#0000FF", true, { d: distanceCm });
         if (!state.notificationSent) {
-          showPushAlert("obstacol_detectat", "Alert: Door path is obstructed!");
+          recordEvent(
+            "obstacol_detectat",
+            lang === "ro" ? "Obstacol detectat pe traiectoria ușii" : "Door path was obstructed"
+          );
           state.notificationSent = true;
         }
         render();
@@ -378,7 +492,7 @@
 
       if (state.currentPos < state.targetPos) {
         if (state.isLocked) {
-          updateStatus("Retracting deadbolt...", "#FFFF00", false);
+          updateStatus("retractBolt", "#FFFF00", false);
           state.boltPos = 0;
           state.isLocked = false;
           state.delayUntilMs = now + 800;
@@ -386,21 +500,21 @@
           return;
         }
         state.currentPos = Math.min(state.targetPos, state.currentPos + 2);
-        updateStatus(`Door opening (${state.currentPos}*)`, "#FFA500", false);
+        updateStatus("openingDeg", "#FFA500", false, { deg: state.currentPos });
       } else {
         if (state.isLocked) {
           state.boltPos = 0;
           state.isLocked = false;
         }
         state.currentPos = Math.max(state.targetPos, state.currentPos - 2);
-        updateStatus(`Door closing (${state.currentPos}*)`, "#FFA500", false);
+        updateStatus("closingDeg", "#FFA500", false, { deg: state.currentPos });
       }
     } else {
       state.estopActive = false;
-      if (state.currentPos === 90 && state.currentMessage !== "Door fully open") {
-        updateStatus("Door fully open", "#00FF00", true);
+      if (state.currentPos === 90 && state.statusKey !== "fullyOpen") {
+        updateStatus("fullyOpen", "#00FF00", true);
       } else if (state.currentPos === 0 && !state.isLocked && !state.isWaitingForMagnet) {
-        updateStatus("Door at frame. Awaiting magnetic confirmation...", "#FFFF00", false);
+        updateStatus("waitMagnet", "#FFFF00", false);
         state.isWaitingForMagnet = true;
         state.inchidereStartTime = now;
       }
@@ -418,6 +532,15 @@
     return mA;
   }
 
+  function getCadSubLabel() {
+    if (state.estopActive) return t("cadEstop");
+    if (state.isPaused) return t("cadPaused");
+    if (state.isWaitingForMagnet) return t("cadWaitReed");
+    if (state.currentPos < state.targetPos) return t("cadOpening");
+    if (state.currentPos > state.targetPos) return t("cadClosing");
+    return state.currentPos >= 90 ? t("cadFullyOpen") : t("cadClosedLocked");
+  }
+
   function render() {
     const now = performance.now();
     const { durationUs, distanceCm } = measureUltrasonic();
@@ -426,54 +549,59 @@
 
     // Door leaf + hinge servo rotation
     $("doorLeafGroup").setAttribute("transform", `rotate(${state.currentPos} ${HINGE_X} ${HINGE_Y})`);
-    $("doorServoHorn").setAttribute("transform", `rotate(${state.currentPos} 130 58)`);
-    $("doorLeafRect").setAttribute("stroke", isMoving ? "#EA580C" : "#18181B");
-    $("doorHornRect").setAttribute("fill", isMoving ? "#EA580C" : "#18181B");
+    $("doorServoHorn").setAttribute("transform", `rotate(${state.currentPos} 164 87)`);
+    $("doorLeafRect").setAttribute("stroke", isMoving ? "var(--orange)" : "var(--ink)");
+    $("doorHornArm").setAttribute("stroke", isMoving ? "var(--orange)" : "var(--ink)");
+
     $("angleReadoutSvg").textContent = `${state.currentPos}°`;
-    $("angleReadoutSvg").setAttribute("fill", state.estopActive ? "#EA580C" : "#18181B");
+    $("angleReadoutSvg").setAttribute("fill", state.estopActive ? "var(--orange)" : "var(--ink)");
+    $("stateSubSvg").textContent = getCadSubLabel();
+    $("stateSubSvg").setAttribute("fill", state.estopActive ? "var(--orange)" : "var(--ink-muted)");
 
-    // Deadbolt actuator
-    $("boltServoHorn").setAttribute("transform", `rotate(${state.boltPos === 90 ? 0 : -85} 401 64)`);
-    $("boltBar").setAttribute("fill", state.boltPos === 90 ? "#EA580C" : "#D4D4D8");
-    $("boltLabelSvg").textContent = state.boltPos === 90 ? "LOCKED (90 DEG)" : "RETRACTED (0 DEG)";
-    $("boltLabelSvg").setAttribute("fill", state.boltPos === 90 ? "#EA580C" : "#71717A");
+    // Deadbolt servo + sliding latch bar
+    $("boltServoHorn").setAttribute("transform", `rotate(${state.boltPos === 90 ? 0 : -85} 372 85)`);
+    $("boltBar").setAttribute("fill", state.boltPos === 90 ? "var(--orange)" : "var(--ink-faint)");
+    $("boltLabelSvg").textContent = state.boltPos === 90
+      ? (lang === "ro" ? "GPIO 19 · 90° BLOCAT" : "GPIO 19 · 90° LOCKED")
+      : (lang === "ro" ? "GPIO 19 · 0° RETRAS" : "GPIO 19 · 0° RETRACTED");
+    $("boltLabelSvg").setAttribute("fill", state.boltPos === 90 ? "var(--orange)" : "var(--ink-muted)");
 
-    // Reed switch indicator (strictly Emerald LOW vs Orange HIGH)
-    $("reedLed").setAttribute("fill", magnetPin === "LOW" ? "#059669" : "#EA580C");
-    $("reedTextSvg").textContent = `REED GPIO32: ${magnetPin}`;
+    // Reed indicator
+    $("reedDotSvg").setAttribute("fill", magnetPin === "LOW" ? "var(--emerald)" : "var(--orange)");
+    $("reedTextSvg").textContent = `GPIO 32 / ${magnetPin}`;
 
-    // Draggable obstacle geometry (2..50 cm -> x = 398..600)
+    // Obstacle position & highlight (2..50 cm -> x = 408..595)
     const clampedSlider = Math.max(2, Math.min(50, state.obstacleCm));
-    const obsX = state.echoTimeout ? 636 : Math.round(398 + ((clampedSlider - 2) / 48) * 202);
-    $("obstacleBlock").setAttribute("transform", `translate(${obsX}, 198)`);
+    const obsX = state.echoTimeout ? 620 : Math.round(408 + ((clampedSlider - 2) / 48) * 187);
+    $("obstacleBlock").setAttribute("transform", `translate(${obsX}, 178)`);
     $("obstacleDistText").textContent = state.echoTimeout ? "999 cm" : `${distanceCm} cm`;
 
-    const obstacleAlert = distanceCm < 5 && !state.echoTimeout;
-    $("obstacleRect").setAttribute("fill", obstacleAlert ? "#EA580C" : "#FFFFFF");
-    $("obstacleRect").setAttribute("stroke", obstacleAlert ? "#C2410C" : "#18181B");
-    $("obstacleLabelTop").setAttribute("fill", obstacleAlert ? "#FED7AA" : "#71717A");
-    $("obstacleDistText").setAttribute("fill", obstacleAlert ? "#FFFFFF" : "#18181B");
+    const obsAlert = distanceCm < 5 && !state.echoTimeout;
+    $("obstacleRect").setAttribute("stroke", obsAlert ? "var(--orange)" : "var(--ink)");
+    $("obstacleRect").setAttribute("fill", obsAlert ? "var(--orange-soft)" : "var(--surface)");
+    $("obstacleDistText").setAttribute("fill", obsAlert ? "var(--orange)" : "var(--ink)");
+    $("sonarWaves").setAttribute("stroke", state.estopActive || obsAlert ? "var(--orange)" : "var(--ink-faint)");
+    $("sonarWaves").style.opacity = state.echoTimeout ? "0.25" : "0.95";
 
-    $("sonarWaves").setAttribute("stroke", state.estopActive || obstacleAlert ? "#EA580C" : "#71717A");
-    $("sonarWaves").style.opacity = state.echoTimeout ? "0.22" : "0.9";
+    // E-STOP pill (top-right inside CAD frame)
+    $("estopBanner").classList.toggle("active", state.estopActive);
+    $("estopText").textContent = state.estopActive ? t("estopActive") : t("estopIdle");
 
-    $("estopBanner").classList.toggle("visible", state.estopActive);
-
-    // Watchdog countdown pill
+    // Watchdog countdown
     const wdPill = $("watchdogPill");
     if (state.isWaitingForMagnet && !state.pendingLockFinalize) {
       const elapsed = Math.min(5.0, (now - state.inchidereStartTime) / 1000);
       const rem = Math.max(0, 5.0 - elapsed);
       wdPill.classList.add("visible");
-      wdPill.textContent = rem > 0 ? `WATCHDOG ${rem.toFixed(1)}S` : "REED TIMEOUT (>5S)";
+      wdPill.textContent = rem > 0 ? `WATCHDOG ${rem.toFixed(1)}S` : "TIMEOUT >5S";
     } else {
       wdPill.classList.remove("visible");
     }
 
-    // Physical button state
+    // Physical button pulse
     const btnActive = state.lastBtnPulseMs > 0 && now - state.lastBtnPulseMs < 240;
-    $("svgBtnIntCap").setAttribute("fill", btnActive ? "#EA580C" : "#18181B");
-    $("svgBtnExtCap").setAttribute("fill", btnActive ? "#EA580C" : "#18181B");
+    $("svgBtnIntCap").setAttribute("stroke", btnActive ? "var(--orange)" : "var(--ink)");
+    $("svgBtnExtCap").setAttribute("stroke", btnActive ? "var(--orange)" : "var(--ink)");
     $("btnInterior").classList.toggle("locked-out", !state.isManualMode);
     $("btnExterior").classList.toggle("locked-out", !state.isManualMode);
 
@@ -481,31 +609,46 @@
       $(id).classList.toggle("disabled-mode", state.isManualMode);
     });
 
-    // Bench & Unified Telemetry Bar
-    $("distValue").textContent = state.echoTimeout ? "999 cm (Timeout)" : `${distanceCm} cm`;
-    $("echoPhysics").textContent = state.echoTimeout
-      ? "pulseIn(27, HIGH, 30000) -> 0 us (999 cm sentinel)"
-      : `Echo: ${durationUs} us (d = ${durationUs} * 0.034 / 2)`;
+    // Control deck & bottom 3 telemetry cards
+    if (state.echoTimeout) {
+      $("distValue").textContent = "999";
+      $("distUnit").textContent = "cm";
+    } else {
+      $("distValue").textContent = String(distanceCm);
+      $("distUnit").textContent = "cm";
+    }
 
-    $("telDoor").textContent = `${state.currentPos}° -> ${state.targetPos}°`;
-    $("telDoorSub").textContent = state.currentPos <= 30 ? "30° blind-zone" : "E-Stop armed";
+    $("telDoor").textContent = `${state.currentPos}°`;
+    if (state.estopActive) $("telDoorSub").textContent = t("cadEstop");
+    else if (state.isPaused) $("telDoorSub").textContent = t("doorPaused");
+    else if (isMoving) $("telDoorSub").textContent = t("doorMoving");
+    else $("telDoorSub").textContent = state.currentPos >= 90 ? t("doorOpen") : t("doorClosed");
 
-    $("telBolt").textContent = `${state.boltPos}° (${state.isLocked ? "LOCKED" : "OPEN"})`;
-    $("telBoltSub").textContent = state.isLocked ? "Blocking leaf" : "Retracted clear";
+    $("telBolt").textContent = `${state.boltPos}°`;
+    $("telBoltSub").textContent = state.isLocked ? t("boltLocked") : t("boltRetracted");
 
     $("telSonar").textContent = state.echoTimeout ? "999 cm" : `${distanceCm} cm`;
-    $("telSonarSub").textContent = state.echoTimeout ? "0 us timeout" : `${durationUs} us echo`;
+    $("telSonarSub").textContent = state.echoTimeout ? "Timeout 0 µs" : `Echo ${durationUs} µs`;
 
-    if ($("telReed")) {
-      $("telReed").textContent = `${magnetPin} (${magnetPin === "LOW" ? "Closed" : "Open"})`;
-      $("telReedSub").textContent = state.doorJammed ? "Jammed" : "Normal switch";
+    // Blynk Companion State Hero + Last Event
+    $("blynkStatusMsg").textContent = formatStatusMessage(state.statusKey, state.statusParams);
+    $("v4AngleHero").textContent = `${state.currentPos}°`;
+    const ledCls = statusAccentClass(state.currentColor);
+    $("v4Led").className = "dot" + (ledCls ? " " + ledCls : "");
+
+    const leBox = $("lastEventBox");
+    if (state.lastEventText) {
+      leBox.classList.add("alert");
+      $("lastEventLabel").textContent = `${t("lastEventIdle")} / ${state.lastEventTime}`;
+      $("lastEventBody").textContent = state.lastEventText;
+    } else {
+      leBox.classList.remove("alert");
+      $("lastEventLabel").textContent = t("lastEventIdle");
+      $("lastEventBody").textContent = t("noActiveAlerts");
     }
 
     const mA = computeCurrentMa();
-    if ($("telPower")) {
-      $("telPower").textContent = `${mA} mA`;
-      $("telPowerSub").textContent = mA >= 500 ? "Active servo load" : "Nominal idle";
-    }
+    $("serialBusMeta").textContent = `115200 baud · ${mA} mA`;
   }
 
   function applyLanguage(nextLang) {
@@ -516,6 +659,23 @@
     });
     $("langEn").classList.toggle("active", lang === "en");
     $("langRo").classList.toggle("active", lang === "ro");
+    render();
+  }
+
+  function applyTheme(nextTheme) {
+    theme = nextTheme;
+    if (theme === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+      $("themeIconSun").style.display = "block";
+      $("themeIconMoon").style.display = "none";
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+      $("themeIconSun").style.display = "none";
+      $("themeIconMoon").style.display = "block";
+    }
+    try {
+      localStorage.setItem("esp32_twin_theme", theme);
+    } catch (_) {}
   }
 
   function setupSvgDrag() {
@@ -528,7 +688,7 @@
       pt.x = clientX;
       pt.y = 0;
       const svgPt = pt.matrixTransform(svg.getScreenCTM().inverse());
-      const cm = Math.round(2 + ((svgPt.x - 398) / 202) * 48);
+      const cm = Math.round(2 + ((svgPt.x - 408) / 187) * 48);
       state.obstacleCm = Math.max(2, Math.min(50, cm));
       state.echoTimeout = false;
       $("chkTimeout").checked = false;
@@ -548,8 +708,15 @@
     obs.addEventListener("pointercancel", () => { dragging = false; });
   }
 
+  function markActiveScenario(num) {
+    ["sc1", "sc2", "sc3", "sc4"].forEach((id, i) => {
+      $(id).classList.toggle("active-sc", i + 1 === num);
+    });
+  }
+
   function runScenario(id) {
-    hidePushAlert();
+    markActiveScenario(id);
+    clearEventBanner();
     state.notificationSent = false;
     state.isPaused = false;
     state.delayUntilMs = 0;
@@ -560,8 +727,8 @@
       $("chkJam").checked = false;
       state.echoTimeout = false;
       $("chkTimeout").checked = false;
-      state.obstacleCm = 35;
-      $("distSlider").value = "35";
+      state.obstacleCm = 36;
+      $("distSlider").value = "36";
       setBlynkV6(1);
       if (state.currentPos < 45) handleBlynkV0();
       else handleBlynkV1();
@@ -584,8 +751,8 @@
       $("chkJam").checked = true;
       state.echoTimeout = false;
       $("chkTimeout").checked = false;
-      state.obstacleCm = 35;
-      $("distSlider").value = "35";
+      state.obstacleCm = 36;
+      $("distSlider").value = "36";
       state.currentPos = 24;
       state.targetPos = 24;
       state.isLocked = false;
@@ -598,8 +765,8 @@
       $("chkJam").checked = false;
       state.echoTimeout = false;
       $("chkTimeout").checked = false;
-      state.obstacleCm = 35;
-      $("distSlider").value = "35";
+      state.obstacleCm = 36;
+      $("distSlider").value = "36";
       setBlynkV6(2);
       if (state.currentPos === 0 && state.targetPos === 0) {
         pressPhysicalButton(1);
@@ -611,6 +778,16 @@
   }
 
   function init() {
+    let savedTheme = "light";
+    try {
+      savedTheme = localStorage.getItem("esp32_twin_theme") || "light";
+    } catch (_) {}
+    applyTheme(savedTheme);
+
+    $("themeToggle").addEventListener("click", () => {
+      applyTheme(theme === "light" ? "dark" : "light");
+    });
+
     $("distSlider").addEventListener("input", (e) => {
       state.obstacleCm = Number(e.target.value);
       state.echoTimeout = false;
@@ -640,7 +817,6 @@
 
     $("btnReboot").addEventListener("click", rebootEsp32);
     $("btnClearSerial").addEventListener("click", () => { $("serialLog").innerHTML = ""; });
-    $("pushClose").addEventListener("click", hidePushAlert);
 
     $("sc1").addEventListener("click", () => runScenario(1));
     $("sc2").addEventListener("click", () => runScenario(2));
