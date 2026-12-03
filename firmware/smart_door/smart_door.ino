@@ -14,7 +14,8 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WiFiClient.h>
-#include <BlynkSimpleEsp32.h>
+#include <WiFiClientSecure.h>
+#include <BlynkSimpleEsp32_SSL.h>
 #include <ESP32Servo.h>
 
 // === HARDWARE PINOUT ===
@@ -56,6 +57,7 @@ String currentColor = "";
 // Forward declarations
 void moveDoor();
 void checkPhysicalButtons();
+void maintainCloudConnection();
 void updateStatus(String msg, String colorHex, bool logToTerminal = false);
 
 void setup() {
@@ -78,8 +80,8 @@ void setup() {
   usaServo.setPeriodHertz(50);
   servoZavor.setPeriodHertz(50);
 
-  usaServo.attach(SERVO_PIN, 400, 2600);
-  servoZavor.attach(ZAVOR_PIN, 400, 2600);
+  usaServo.attach(SERVO_PIN, 500, 2500);
+  servoZavor.attach(ZAVOR_PIN, 500, 2500);
 
   // --- SAFE HARDWARE BOOT SELF-CHECK ---
   Serial.println("[SETUP] Running initial hardware verification sequence...");
@@ -103,23 +105,37 @@ void setup() {
     targetPos = 90;
   }
 
-  Serial.println("[SETUP] Connecting to Wi-Fi: " + String(WIFI_SSID) + " ...");
+  Serial.println("[SETUP] Starting non-blocking Wi-Fi & TLS Blynk connection: " + String(WIFI_SSID) + " ...");
 
-  // Blocking initial handshake with Blynk Cloud
-  Blynk.begin(BLYNK_AUTH_TOKEN, WIFI_SSID, WIFI_PASS, "blynk.cloud", 80);
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(WIFI_SSID, WIFI_PASS);
 
-  Serial.println("[SETUP] Connected to Blynk Cloud!");
+  // Non-blocking TLS configuration so local Manual Mode operates even if Wi-Fi/cloud is offline
+  Blynk.config(BLYNK_AUTH_TOKEN, "blynk.cloud", 443);
 
-  // Synchronize Blynk mode selector (2 = Manual Mode)
-  Blynk.virtualWrite(V6, 2);
-
-  terminal.clear();
-  terminal.println("--- SYSTEM STARTED (Manual Mode) ---");
-  terminal.flush();
-
-  // Schedule non-blocking control tasks
+  // Schedule non-blocking control and connectivity tasks
   timer.setInterval(40L, moveDoor);
   timer.setInterval(50L, checkPhysicalButtons);
+  timer.setInterval(10000L, maintainCloudConnection);
+}
+
+BLYNK_CONNECTED() {
+  Serial.println("[BLYNK] Connected to Blynk Cloud over TLS (port 443)!");
+
+  // Synchronize Blynk mode selector (1 = Auto Mode, 2 = Manual Mode)
+  Blynk.virtualWrite(V6, isManualMode ? 2 : 1);
+
+  terminal.clear();
+  terminal.println(isManualMode ? "--- SYSTEM STARTED (Manual Mode) ---" : "--- SYSTEM CONNECTED (Auto Mode) ---");
+  terminal.flush();
+}
+
+void maintainCloudConnection() {
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("[WIFI] Disconnected; attempting reconnect...");
+    WiFi.reconnect();
+  }
 }
 
 void updateStatus(String msg, String colorHex, bool logToTerminal) {
@@ -127,17 +143,19 @@ void updateStatus(String msg, String colorHex, bool logToTerminal) {
     currentMessage = msg;
     currentColor = colorHex;
 
-    Blynk.setProperty(V4, "color", colorHex);
-    Blynk.virtualWrite(V4, 255);
-
     Serial.println("[STATUS] ===> " + msg);
 
-    if (logToTerminal) {
-      terminal.println("[" + String(millis() / 1000) + "s] " + msg);
-    } else {
-      terminal.println(msg);
+    if (Blynk.connected()) {
+      Blynk.setProperty(V4, "color", colorHex);
+      Blynk.virtualWrite(V4, 255);
+
+      if (logToTerminal) {
+        terminal.println("[" + String(millis() / 1000) + "s] " + msg);
+      } else {
+        terminal.println(msg);
+      }
+      terminal.flush();
     }
-    terminal.flush();
   }
 }
 
@@ -192,7 +210,7 @@ void moveDoor() {
 
   // Non-blocking 30 ms timeout prevents infinite wait when no echo returns
   long duration = pulseIn(ECHO_PIN, HIGH, 30000);
-  int distance = (duration == 0) ? 999 : duration * 0.034 / 2;
+  int distance = (duration == 0) ? 999 : max(1, (int)(duration * 0.034 / 2));
 
   // 1. Pause state guard
   if (isPaused) {
@@ -214,7 +232,7 @@ void moveDoor() {
       notificationSent = false;
     } else if (millis() - inchidereStartTime > 5000) {
       updateStatus("ERROR: Door misaligned with frame!", "#0000FF", true);
-      if (!notificationSent) {
+      if (!notificationSent && Blynk.connected()) {
         Blynk.logEvent("detectare_magnet", "Alert: Magnet not detected! Door remained ajar.");
         notificationSent = true;
       }
@@ -228,7 +246,7 @@ void moveDoor() {
     if (currentPos > 30 && distance > 0 && distance < 5) {
       updateStatus("Obstacle in front of door! Distance: " + String(distance) + "cm", "#0000FF", true);
 
-      if (!notificationSent) {
+      if (!notificationSent && Blynk.connected()) {
         Blynk.logEvent("obstacol_detectat", "Alert: Door path is obstructed!");
         notificationSent = true;
       }
@@ -280,6 +298,10 @@ BLYNK_WRITE(V0) {
     return;
   }
   if (param.asInt() == 1) {
+    if (isWaitingForMagnet) {
+      isWaitingForMagnet = false;
+      updateStatus("Locking aborted! Reopening door...", "#FFA500", false);
+    }
     targetPos = 90;
     isPaused = false;
   }
@@ -312,6 +334,8 @@ BLYNK_WRITE(V6) {
 }
 
 void loop() {
-  Blynk.run();
+  if (WiFi.status() == WL_CONNECTED) {
+    Blynk.run();
+  }
   timer.run();
 }

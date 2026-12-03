@@ -6,7 +6,7 @@ This document expands on the engineering principles, acoustic mathematics, test-
 
 ## 1. Non-Blocking Time-Division Multiplexing Loop
 
-Classical `delay()`-driven Arduino loops suspend the ESP32 TCP/IP task, dropping the Blynk Cloud socket (`blynk.cloud:80`) and ignoring physical push-button transitions. Instead, `loop()` stays strictly non-blocking:
+Classical `delay()`-driven Arduino loops suspend the ESP32 TCP/IP task, dropping the Blynk Cloud socket (`blynk.cloud:443 (TLS)`) and ignoring physical push-button transitions. Instead, `loop()` stays strictly non-blocking:
 
 ```cpp
 void loop() {

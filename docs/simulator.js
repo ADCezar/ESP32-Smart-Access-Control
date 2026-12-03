@@ -69,6 +69,8 @@
       cadWaitReed: "AWAITING REED",
       cadBlindZone: "30° BLIND ZONE",
       cadObstacle: "OBSTACLE",
+      switchDark: "Switch to dark mode",
+      switchLight: "Switch to light mode",
     },
     ro: {
       subtitle: "Simulator interactiv",
@@ -133,6 +135,8 @@
       cadWaitReed: "AȘTEAPTĂ REED",
       cadBlindZone: "ZONĂ OARBĂ 30°",
       cadObstacle: "OBSTACOL",
+      switchDark: "Comută la modul întunecat",
+      switchLight: "Comută la modul luminos",
     },
   };
 
@@ -386,8 +390,14 @@
       return;
     }
     $("modeHint").textContent = "";
+    if (state.isWaitingForMagnet) {
+      state.isWaitingForMagnet = false;
+      state.pendingLockFinalize = false;
+      updateStatus("abortLock", "#FFA500", false);
+    }
     state.targetPos = 90;
     state.isPaused = false;
+    render();
   }
 
   function handleBlynkV1() {
@@ -656,18 +666,35 @@
     $("serialBusMeta").textContent = `115200 baud · ${mA} mA`;
   }
 
+  function updateThemeToggleLabel() {
+    const label = theme === "dark" ? t("switchLight") : t("switchDark");
+    const btn = $("themeToggle");
+    if (btn) {
+      btn.setAttribute("aria-label", label);
+      btn.setAttribute("title", label);
+    }
+  }
+
   function applyLanguage(nextLang) {
     lang = nextLang;
+    document.documentElement.lang = lang;
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       const k = el.getAttribute("data-i18n");
       if (I18N[lang][k]) el.textContent = I18N[lang][k];
     });
     $("langEn").classList.toggle("active", lang === "en");
     $("langRo").classList.toggle("active", lang === "ro");
+    $("langEn").setAttribute("aria-pressed", String(lang === "en"));
+    $("langRo").setAttribute("aria-pressed", String(lang === "ro"));
+    updateThemeToggleLabel();
     render();
   }
 
-  function applyTheme(nextTheme) {
+  function getSystemTheme() {
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  function applyTheme(nextTheme, persist = false) {
     theme = nextTheme;
     if (theme === "dark") {
       document.documentElement.setAttribute("data-theme", "dark");
@@ -678,9 +705,27 @@
       $("themeIconSun").style.display = "none";
       $("themeIconMoon").style.display = "block";
     }
-    try {
-      localStorage.setItem("esp32_twin_theme", theme);
-    } catch (_) {}
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (persist) {
+      const sys = getSystemTheme();
+      try {
+        if (theme === sys) {
+          localStorage.removeItem("esp32_twin_theme");
+          if (meta) meta.content = "light dark";
+        } else {
+          localStorage.setItem("esp32_twin_theme", theme);
+          if (meta) meta.content = theme;
+        }
+      } catch (_) {}
+    } else if (meta) {
+      try {
+        const stored = localStorage.getItem("esp32_twin_theme");
+        meta.content = (stored === "dark" || stored === "light") ? stored : "light dark";
+      } catch (_) {
+        meta.content = "light dark";
+      }
+    }
+    updateThemeToggleLabel();
   }
 
   function setupSvgDrag() {
@@ -727,6 +772,7 @@
       state.notificationSent = false;
       state.isPaused = false;
       state.delayUntilMs = 0;
+      state.isWaitingForMagnet = false;
       state.pendingLockFinalize = false;
     }
 
@@ -788,15 +834,35 @@
   }
 
   function init() {
-    let savedTheme = "light";
+    let savedTheme = null;
     try {
-      savedTheme = localStorage.getItem("esp32_twin_theme") || "light";
+      savedTheme = localStorage.getItem("esp32_twin_theme");
     } catch (_) {}
-    applyTheme(savedTheme);
+    const initialTheme = (savedTheme === "dark" || savedTheme === "light") ? savedTheme : getSystemTheme();
+    applyTheme(initialTheme, false);
 
     $("themeToggle").addEventListener("click", () => {
-      applyTheme(theme === "light" ? "dark" : "light");
+      applyTheme(theme === "light" ? "dark" : "light", true);
     });
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === "esp32_twin_theme") {
+        const next = (e.newValue === "dark" || e.newValue === "light") ? e.newValue : getSystemTheme();
+        applyTheme(next, false);
+      }
+    });
+
+    if (window.matchMedia) {
+      const mql = window.matchMedia("(prefers-color-scheme: dark)");
+      mql.addEventListener("change", () => {
+        try {
+          const stored = localStorage.getItem("esp32_twin_theme");
+          if (stored !== "dark" && stored !== "light") {
+            applyTheme(getSystemTheme(), false);
+          }
+        } catch (_) {}
+      });
+    }
 
     $("distSlider").addEventListener("input", (e) => {
       state.obstacleCm = Number(e.target.value);

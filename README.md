@@ -52,7 +52,7 @@ flowchart LR
 
     HCSR -->|Time-of-Flight cm| ESP
     REED -->|Closed-Loop Lock Check| ESP
-    ESP <-->|Wi-Fi / blynk.cloud:80| BLYNK["Blynk IoT Cloud\nV0-V6 + Push Events"]
+    ESP <-->|Wi-Fi / blynk.cloud:443 (TLS)| BLYNK["Blynk IoT Cloud\nV0-V6 + Push Events"]
 ```
 
 | Architectural Diagram | Wiring Schematic (Design Phase) |
@@ -104,8 +104,8 @@ stateDiagram-v2
 
 | Subsystem / Signal | Module / Component | ESP32 GPIO | Direction / Mode | Electrical Note |
 | :--- | :--- | :---: | :--- | :--- |
-| **Door Actuator** | Micro Servo SG90 #1 | `GPIO 18` | PWM Output (`50 Hz`) | `400–2600 µs` pulse, `ESP32PWM` Timer `0`, `5.1V` rail |
-| **Deadbolt Actuator** | Micro Servo SG90 #2 | `GPIO 19` | PWM Output (`50 Hz`) | `400–2600 µs` pulse, `ESP32PWM` Timer `1`, `5.1V` rail |
+| **Door Actuator** | Micro Servo SG90 #1 | `GPIO 18` | PWM Output (`50 Hz`) | `500–2500 µs` pulse, `ESP32PWM` Timer `0`, `5.1V` rail |
+| **Deadbolt Actuator** | Micro Servo SG90 #2 | `GPIO 19` | PWM Output (`50 Hz`) | `500–2500 µs` pulse, `ESP32PWM` Timer `1`, `5.1V` rail |
 | **Ultrasonic Trigger** | HC-SR04 `TRIG` | `GPIO 26` | Digital Output | `10 µs` HIGH excitation burst (40 kHz x8) |
 | **Ultrasonic Echo** | HC-SR04 `ECHO` | `GPIO 27` | Digital Input | `30 ms` `pulseIn()` timeout (`duration == 0 → 999 cm`) |
 | **Frame Alignment Sensor** | LM393 Reed Switch | `GPIO 32` | Digital Input (`INPUT`) | Push-pull comparator module, **Active `LOW`**, `3.3V` rail |

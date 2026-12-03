@@ -36,7 +36,7 @@ class SmartDoorFirmwareModel:
     def compute_distance_cm(duration_us: int) -> int:
         if duration_us == 0:
             return 999
-        return int(duration_us * 0.034 / 2)
+        return max(1, int(duration_us * 0.034 / 2))
 
     def setup(self, magnet_present: bool) -> None:
         self.magnet_low = magnet_present
@@ -91,6 +91,9 @@ class SmartDoorFirmwareModel:
         if self.is_manual_mode:
             return
         if value == 1:
+            if self.is_waiting_for_magnet:
+                self.is_waiting_for_magnet = False
+                self.update_status("Locking aborted! Reopening door...", "#FFA500")
             self.target_pos = 90
             self.is_paused = False
 
@@ -321,14 +324,53 @@ class TestSmartDoorFSM(unittest.TestCase):
         self.assertFalse(m.is_waiting_for_magnet)
         self.assertEqual(m.target_pos, 90)
 
+    def test_auto_mode_v0_aborts_reed_wait_deadlock(self) -> None:
+        m = SmartDoorFirmwareModel()
+        m.setup(magnet_present=False)
+        m.blynk_v6(1)  # Auto Mode
+        m.current_pos = 0
+        m.target_pos = 0
+        m.is_locked = False
+        m.magnet_low = False
+        m.move_door_tick()
+        self.assertTrue(m.is_waiting_for_magnet)
+
+        for _ in range(135):  # > 5000 ms watchdog fires
+            m.move_door_tick()
+        self.assertEqual(len(m.events), 1)
+        self.assertEqual(m.events[0][0], "detectare_magnet")
+
+        # Cloud V0=1 must abort Reed wait and reopen door instead of deadlocking
+        m.blynk_v0(1)
+        self.assertFalse(m.is_waiting_for_magnet)
+        self.assertEqual(m.target_pos, 90)
+        m.move_door_tick()
+        self.assertGreater(m.current_pos, 0)
+
+    def test_ultrasonic_sub_1cm_echo_still_triggers_estop(self) -> None:
+        self.assertEqual(SmartDoorFirmwareModel.compute_distance_cm(30), 1)
+        m = SmartDoorFirmwareModel()
+        m.setup(magnet_present=False)
+        m.current_pos = 40
+        m.target_pos = 90
+        m.echo_duration_us = 30  # < 1 cm non-zero echo
+        m.move_door_tick()
+        self.assertEqual(m.current_pos, 40)
+        self.assertEqual(len(m.events), 1)
+        self.assertEqual(m.events[0][0], "obstacol_detectat")
+
 
 class TestStaticHygieneAndSimulation(unittest.TestCase):
     def test_firmware_includes_secrets_before_blynk_and_has_no_secrets(self) -> None:
         src = FIRMWARE_PATH.read_text(encoding="utf-8")
         inc_secrets = src.find('#include "secrets.h"')
-        inc_blynk = src.find("#include <BlynkSimpleEsp32.h>")
+        inc_blynk = src.find("#include <BlynkSimpleEsp32_SSL.h>")
         self.assertGreaterEqual(inc_secrets, 0)
         self.assertGreater(inc_blynk, inc_secrets)
+        self.assertIn("Blynk.config(", src)
+        self.assertNotIn("Blynk.begin(", src)
+        self.assertIn("usaServo.attach(SERVO_PIN, 500, 2500);", src)
+        self.assertIn("servoZavor.attach(ZAVOR_PIN, 500, 2500);", src)
 
         example = SECRETS_EXAMPLE_PATH.read_text(encoding="utf-8")
         self.assertIn("YOUR_BLYNK_AUTH_TOKEN", example)
