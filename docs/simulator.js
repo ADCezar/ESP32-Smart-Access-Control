@@ -587,10 +587,11 @@
     $("reedDotSvg").setAttribute("fill", magnetPin === "LOW" ? "var(--emerald)" : "var(--orange)");
     $("reedTextSvg").textContent = `GPIO 32 / ${magnetPin}`;
 
-    // Obstacle position & highlight (2..50 cm -> x = 408..595)
+    // Obstacle position & highlight along leftward HC-SR04 beam (2..50 cm -> x = 342..212)
     const clampedSlider = Math.max(2, Math.min(50, state.obstacleCm));
-    const obsX = state.echoTimeout ? 620 : Math.round(408 + ((clampedSlider - 2) / 48) * 187);
-    $("obstacleBlock").setAttribute("transform", `translate(${obsX}, 178)`);
+    const obsX = state.echoTimeout ? 206 : Math.round(342 - ((clampedSlider - 2) / 48) * 130);
+    $("obstacleBlock").setAttribute("transform", `translate(${obsX}, 192)`);
+    $("obstacleBlock").style.opacity = state.echoTimeout ? "0.6" : "1";
     $("obstacleDistText").textContent = state.echoTimeout ? "999 cm" : `${distanceCm} cm`;
 
     const obsAlert = distanceCm < 5 && !state.echoTimeout;
@@ -740,7 +741,7 @@
       pt.x = clientX;
       pt.y = 0;
       const svgPt = pt.matrixTransform(svg.getScreenCTM().inverse());
-      const cm = Math.round(2 + ((svgPt.x - 408) / 187) * 48);
+      const cm = Math.round(2 + ((342 - svgPt.x) / 130) * 48);
       state.obstacleCm = Math.max(2, Math.min(50, cm));
       state.echoTimeout = false;
       $("chkTimeout").checked = false;

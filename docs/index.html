@@ -115,7 +115,7 @@
               <polyline points="122,44 136,44 156,80" fill="none" stroke="var(--ink-faint)" stroke-width="0.9" />
               <polyline points="266,35 336,35 336,106" fill="none" stroke="var(--ink-faint)" stroke-width="0.9" />
               <polyline points="424,44 404,44 384,82" fill="none" stroke="var(--ink-faint)" stroke-width="0.9" />
-              <polyline points="484,274 446,274 438,266" fill="none" stroke="var(--ink-faint)" stroke-width="0.9" />
+              <polyline points="490,192 448,192" fill="none" stroke="var(--ink-faint)" stroke-width="0.9" />
 
               <!-- SG90 Door Callout (Top-Left) -->
               <text x="48" y="38" fill="var(--ink)" font-family="monospace" font-size="10" font-weight="600">SG90 / DOOR</text>
@@ -149,7 +149,7 @@
               <!-- 30 deg Ultrasonic Blind-Zone Sector -->
               <path d="M 168 121 L 348 121 A 180 180 0 0 1 323.9 211 Z" fill="rgba(234, 88, 12, 0.05)" />
               <line x1="168" y1="121" x2="323.9" y2="211" stroke="var(--orange)" stroke-width="0.8" stroke-dasharray="3 3" stroke-opacity="0.7" />
-              <text x="230" y="152" fill="var(--orange)" font-family="monospace" font-size="8.5" opacity="0.85" data-i18n="cadBlindZone">30° BLIND ZONE</text>
+              <text x="228" y="144" fill="var(--orange)" font-family="monospace" font-size="8.5" opacity="0.85" data-i18n="cadBlindZone">30° BLIND ZONE</text>
 
               <!-- 90 deg Swing Arc & Datum Labels -->
               <path d="M 348 121 A 180 180 0 0 1 168 301" fill="none" stroke="var(--ink-faint)" stroke-width="1" stroke-dasharray="4 4" />
@@ -181,23 +181,26 @@
                 <circle id="svgBtnExtCap" cx="118" cy="226" r="7" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2" />
               </g>
 
-              <!-- HC-SR04 Module & Ultrasonic Arcs -->
-              <g transform="translate(384, 256)">
-                <rect x="0" y="0" width="56" height="22" rx="3" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2" />
-                <circle cx="15" cy="11" r="6" fill="var(--surface-subtle)" stroke="var(--ink)" stroke-width="1.1" />
-                <circle cx="41" cy="11" r="6" fill="var(--surface-subtle)" stroke="var(--ink)" stroke-width="1.1" />
+              <!-- HC-SR04 Module (Perpendicular to Right Jamb, Facing Left) & Ultrasonic Arcs -->
+              <rect x="434" y="128" width="5" height="36" fill="var(--surface-subtle)" stroke="var(--ink-faint)" stroke-width="1" />
+              <g transform="translate(426, 164)">
+                <rect x="-8" y="8" width="8" height="12" rx="1.5" fill="var(--surface-subtle)" stroke="var(--ink)" stroke-width="1.1" />
+                <rect x="-8" y="36" width="8" height="12" rx="1.5" fill="var(--surface-subtle)" stroke="var(--ink)" stroke-width="1.1" />
+                <rect x="0" y="0" width="22" height="56" rx="3" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2" />
+                <circle cx="11" cy="14" r="5" fill="var(--surface-subtle)" stroke="var(--ink)" stroke-width="1.1" />
+                <circle cx="11" cy="42" r="5" fill="var(--surface-subtle)" stroke="var(--ink)" stroke-width="1.1" />
               </g>
-              <text x="492" y="271" fill="var(--ink)" font-family="monospace" font-size="10" font-weight="600">HC-SR04</text>
-              <text x="492" y="284" fill="var(--ink-muted)" font-family="monospace" font-size="9">TRIG 26 / ECHO 27</text>
+              <text x="496" y="188" fill="var(--ink)" font-family="monospace" font-size="10" font-weight="600">HC-SR04</text>
+              <text x="496" y="201" fill="var(--ink-muted)" font-family="monospace" font-size="9">TRIG 26 / ECHO 27</text>
 
               <g id="sonarWaves" fill="none" stroke="var(--ink-faint)" stroke-width="1.1">
-                <path d="M 396 244 Q 412 235 428 244" />
-                <path d="M 388 232 Q 412 218 436 232" />
-                <path d="M 380 220 Q 412 201 444 220" />
+                <path d="M 406 176 Q 397 192 406 208" />
+                <path d="M 394 168 Q 380 192 394 216" />
+                <path d="M 382 160 Q 363 192 382 224" />
               </g>
 
               <!-- Draggable Obstacle Box -->
-              <g id="obstacleBlock" class="obstacle-group" transform="translate(465, 178)">
+              <g id="obstacleBlock" class="obstacle-group" transform="translate(272, 192)">
                 <text id="obstacleLabelTop" x="0" y="-22" text-anchor="middle" fill="var(--ink-faint)" font-family="monospace" font-size="9" letter-spacing="0.06em" data-i18n="cadObstacle">OBSTACLE</text>
                 <rect id="obstacleRect" x="-30" y="-15" width="60" height="30" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.3" />
                 <text id="obstacleDistText" x="0" y="5" text-anchor="middle" fill="var(--ink)" font-family="monospace" font-size="11.5" font-weight="600">28 cm</text>
