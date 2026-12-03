@@ -36,7 +36,7 @@ Each `40 ms` control cycle performs a timed ultrasonic range measurement:
 $$d = \frac{t_{\text{echo}} \cdot 0.034}{2}$$
 
 4. **Timeout Sentinel Guard (`duration == 0 → 999 cm`):** Applying `(duration == 0) ? 999 : duration * 0.034 / 2` guarantees an out-of-range hallway returns `999 cm` rather than `0 cm`, which would otherwise trigger an erroneous `distance < 5` Emergency Stop.
-5. **Geometric Blind-Zone Guard (`currentPos > 30°`):** Below `30°` door opening, the swinging wood leaf sits physically close to the sensor housing; gating E-Stop checks by `currentPos > 30` allows clean entry into the strike frame without false ultrasonic trips.
+5. **Geometric Blind-Zone Guard (`currentPos > 30°`):** Below `30°` door opening, the swinging wood leaf sits physically close to the sensor housing; gating E-Stop checks by `currentPos > 30` allows clean entry into the strike frame without false ultrasonic trips. This is an intentional v1 prototype trade-off—leaving the `0°–30°` jamb pinch zone unmonitored by sonar—whose full-sweep replacement is detailed in [Section 4](#4-hardware-roadmap-section-11).
 
 ---
 
@@ -55,6 +55,7 @@ All transitions are covered programmatically in [`tests/test_fsm_logic.py`](../t
 
 ## 4. Hardware Roadmap (Section 11)
 
+- **Full-Sweep Anti-Pinch Safety (`0°–90°`):** Replace the single-cone HC-SR04 with a **multi-zone ToF array (`VL53L5CX`)** or **doorway camera + edge ML obstacle detection** that dynamically masks out the door leaf using the known `currentPos` angle while detecting any person/object anywhere in the swing arc (a single 1D IR break-beam only protects one line across the jamb). Pair with **motor current-sensing anti-pinch** as a hardware backup.
 - **Custom 2-Layer PCB:** Replace Dupont wiring and hand-soldered headers with screw terminals, integrated `5V` buck converter, and onboard flyback suppression for dual actuators.
 - **Biometric / Vision Tier (ESP32-CAM):** Add local facial verification over LAN or TLS webhook authorization alongside RFID/NFC fallback.
 - **Autonomous Backup Power:** Integrate a `2S Li-Po` pack with TP4056 / BMS + solar trickle charge so lock actuation remains operational during mains outages.
