@@ -86,7 +86,7 @@ stateDiagram-v2
     Closing --> WaitMagnet: currentPos == 0 deg (Start 5000ms timer)
     WaitMagnet --> ClosedLocked: Reed == LOW -> 500ms -> Deadbolt 90 deg (Red)
     WaitMagnet --> AlignmentFault: millis() - start > 5000ms (Log detectare_magnet)
-    WaitMagnet --> Opening: Manual button abort
+    WaitMagnet --> Opening: Manual button OR V0 Auto abort
 ```
 
 ### Core Algorithmic Safety Guarantees
@@ -96,7 +96,7 @@ stateDiagram-v2
 3. **Closed-Loop Reed Verification & `5s` Watchdog:** Reaching `0°` arms `isWaitingForMagnet` without lowering the bolt blindly. Only when `MAGNET_PIN == LOW` confirms physical seating against the frame does the deadbolt lock (`500 ms` settle). If obstructed past `5000 ms`, locking aborts and `detectare_magnet` pushes an alert (guarded by `notificationSent` to avoid network flooding).
 4. **Strict Auto / Manual Authority Isolation:** In Manual Mode (`V6 = 2`, boot default), cloud buttons (`V0/V1/V2`) are rejected while unified interior/exterior switches execute context actions (*Closed → Open*, *Open → Close*, *Moving → Pause*, *Paused → Reverse*, *Awaiting Magnet → Abort & Reopen*). Switching to Auto Mode (`V6 = 1`) reverses authority.
 
-*For acoustic physics derivations ($d = \frac{t \cdot 0.034}{2}$), scenario test-case matrices, and future roadmap (custom PCB, ESP32-CAM, solar Li-Po), see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).*
+*For acoustic physics derivations ($d = \frac{t \cdot 0.034}{2}$), scenario test-case matrices, and future roadmap (ToF/ML full-sweep anti-pinch, custom PCB, ESP32-CAM, solar Li-Po), see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).*
 
 ---
 
